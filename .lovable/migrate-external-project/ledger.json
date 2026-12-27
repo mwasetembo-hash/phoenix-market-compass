@@ -1,0 +1,51 @@
+[
+  {
+    "capability": "Code and routes",
+    "source": "five GitHub repositories",
+    "outcome": "preserve compatible combined Phoenix source",
+    "status": "verified",
+    "next_action": "none"
+  },
+  {
+    "capability": "Flow reference",
+    "source": "image and three uploaded videos",
+    "outcome": "match light mobile layout; retain dense flow and bubbles",
+    "status": "verified",
+    "next_action": "none"
+  },
+  {
+    "capability": "Live market data",
+    "source": "Deriv and FMP",
+    "outcome": "public ticks and secure provider snapshots",
+    "status": "partial",
+    "next_action": "Deriv verified live; FMP waits on a securely stored key"
+  },
+  {
+    "capability": "Database and identities",
+    "source": "source imports",
+    "outcome": "no application table usage detected in main source; unused provider boilerplate in Pulse",
+    "status": "verified",
+    "next_action": "no tables or users in any source"
+  },
+  {
+    "capability": "Other provider adapters",
+    "source": "Phoenix source",
+    "outcome": "retain adapters without copying exposed credentials",
+    "status": "pending",
+    "next_action": "Owner adds fresh keys through the secure form"
+  },
+  {
+    "capability": "Freecurrencyapi",
+    "source": "user request",
+    "outcome": "secure approval workflow",
+    "status": "pending",
+    "next_action": "Owner adds key through the secure form"
+  },
+  {
+    "capability": "Trading execution",
+    "source": "owner confirmation",
+    "outcome": "excluded: analysis only",
+    "status": "verified",
+    "next_action": "analysis only; no order code present"
+  }
+]
