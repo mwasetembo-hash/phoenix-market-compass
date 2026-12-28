@@ -6,6 +6,7 @@
 - [x] Live signals panel (where the money is going, buyers vs sellers, ranked setups, instrument picker) on home, Today's flow, Sector streams, Heatmap and Signal study.
 - [ ] AI summary on the instrument detail view is built but returns "no AI credits": waiting for the workspace owner to add AI credits, then confirm a real summary appears.
 - [x] Follow the money picker lists every instrument (Deriv live plus the full catalogue of stocks, NSE names, indices, commodities, pairs) with search; catalogue instruments read candles on request from Kraken (no key), Twelve Data, Financial Modeling Prep or Alpha Vantage.
-- [ ] Provider keys: the secure key form was opened for Twelve Data, Financial Modeling Prep, Alpha Vantage, Finnhub, EODHD, Massive and the currency APIs. Waiting for the owner to save fresh keys, then check a stock, an NSE name and an index return signals. Keys pasted in chat or published in the old GitHub README are not used.
+- [x] Provider keys saved through the secure form and checked: US stocks, forex, gold (Twelve Data, 15-minute), NSE stocks (Alpha Vantage, daily), US30 (Financial Modeling Prep, daily), six currency providers and four quote providers answer.
+- [ ] NIFTY 50, BANK NIFTY, SENSEX, GER40 and the commodities (oil, wheat, coffee) return no history on the current Financial Modeling Prep plan: needs a higher plan or another provider's key.
 - [ ] MCX contracts (GOLD, SILVER, COPPER, CRUDE OIL, NATURAL GAS in rupees), FINNIFTY and MIDCAP 100 have no supported provider.
 - [ ] NSE stock flow (as in the video) needs a licensed NSE intraday feed; the stock views still use sample data.

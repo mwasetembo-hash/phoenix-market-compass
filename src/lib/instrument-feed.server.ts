@@ -31,18 +31,22 @@ async function twelve(step: ProviderStep<CandleProvider>): Promise<Attempt> {
 }
 
 async function fmp(step: ProviderStep<CandleProvider>): Promise<Attempt> {
-  const path = `/stable/historical-chart/15min?symbol=${encodeURIComponent(step.symbol)}`;
   const key = env("FMP_API_KEY");
   if (!env("UDC_FINANCIAL_MODELING_PREP_API_KEY") && !key) return "skip";
-  const calls = [
-    ...(env("UDC_FINANCIAL_MODELING_PREP_API_KEY") ? [() => connectedJson("udc_financial_modeling_prep", "UDC_FINANCIAL_MODELING_PREP_API_KEY", path)] : []),
-    ...(key ? [() => getJson(`https://financialmodelingprep.com${path}&apikey=${encodeURIComponent(key)}`)] : []),
-  ];
-  for (const call of calls) {
-    try {
-      const bars = candleRows(await call());
-      if (bars.length) return { bars, candle: "15min" };
-    } catch { /* try the next key */ }
+  const symbol = encodeURIComponent(step.symbol);
+  // Intraday first; many plans only include daily history for indices and commodities.
+  const frames = [["15min", `/stable/historical-chart/15min?symbol=${symbol}`], ["1day", `/stable/historical-price-eod/full?symbol=${symbol}`]] as const;
+  for (const [candle, path] of frames) {
+    const calls = [
+      ...(env("UDC_FINANCIAL_MODELING_PREP_API_KEY") ? [() => connectedJson("udc_financial_modeling_prep", "UDC_FINANCIAL_MODELING_PREP_API_KEY", path)] : []),
+      ...(key ? [() => getJson(`https://financialmodelingprep.com${path}&apikey=${encodeURIComponent(key)}`)] : []),
+    ];
+    for (const call of calls) {
+      try {
+        const bars = candleRows(await call());
+        if (bars.length) return { bars, candle };
+      } catch { /* try the next key or timeframe */ }
+    }
   }
   return "fail";
 }
