@@ -97,6 +97,32 @@ function CatalogueDetail({ instrument, onClose }: { instrument: Instrument; onCl
   </div>;
 }
 
+/** Catalogue instruments that the live Deriv stream does not already carry. */
+function catalogueExtras(instruments: FlowInstrument[]) {
+  const live = new Set(instruments.flatMap((i) => [plain(i.name), plain(i.symbol).replace(/^(FRX|CRY)/, "")]));
+  return INSTRUMENTS.filter((i) => !live.has(plain(i.symbol)));
+}
+
+/** Searchable list of every instrument: the live Deriv stream first, then the rest of the catalogue. */
+export function InstrumentPicker({ instruments, pick, onChoose, label = "Choose an instrument", className = "" }: { instruments: FlowInstrument[]; pick: string; onChoose: (symbol: string) => void; label?: string; className?: string }) {
+  const [open, setOpen] = useState(false);
+  const extras = useMemo(() => catalogueExtras(instruments), [instruments]);
+  const shown = instruments.find((i) => i.symbol === pick)?.name ?? INSTRUMENTS.find((i) => i.symbol === pick)?.symbol ?? "Choose an instrument";
+  const choose = (symbol: string) => { onChoose(symbol); setOpen(false); };
+  return <Popover open={open} onOpenChange={setOpen}><PopoverTrigger asChild><button role="combobox" aria-expanded={open} aria-label={label} className={`sig-picker ${className}`}><span>{shown}</span><ChevronsUpDown size={12} /></button></PopoverTrigger><PopoverContent align="end" className="sig-picker-list"><Command filter={(value, search) => (plain(value).includes(plain(search)) ? 1 : 0)}><CommandInput placeholder={`Search ${instruments.length + extras.length} instruments…`} /><CommandList><CommandEmpty>No instrument found.</CommandEmpty>
+    {FLOW_GROUPS.map((g) => { const list = instruments.filter((i) => i.group === g).sort((a, b) => a.name.localeCompare(b.name)); return list.length ? <CommandGroup key={g} heading={`${g} · live from Deriv`}>{list.map((i) => <CommandItem key={i.symbol} value={`${i.name} ${i.symbol} ${g}`} onSelect={() => choose(i.symbol)}>{i.name}{i.open ? "" : " · closed"}</CommandItem>)}</CommandGroup> : null; })}
+    {CATEGORIES.map((c) => { const list = extras.filter((i) => i.category === c); return list.length ? <CommandGroup key={c} heading={`${c} · from your data providers`}>{list.map((i) => <CommandItem key={i.symbol} value={`${i.name} ${i.symbol} ${c} ${i.exchange}`} onSelect={() => choose(i.symbol)}>{i.symbol}<small>{[i.name === i.symbol ? "" : i.name, i.exchange === "GLOBAL" ? "" : i.exchange].filter(Boolean).join(" · ")}</small></CommandItem>)}</CommandGroup> : null; })}
+  </CommandList></Command></PopoverContent></Popover>;
+}
+
+/** Signals for the chosen instrument, from the live stream or, for catalogue instruments, from the data providers. */
+export function PickedDetail({ pick, instruments, onClose }: { pick: string; instruments: FlowInstrument[]; onClose: () => void }) {
+  const live = instruments.find((i) => i.symbol === pick);
+  if (live) return <InstrumentDetail item={live} onClose={onClose} />;
+  const extra = INSTRUMENTS.find((i) => i.symbol === pick);
+  return extra ? <CatalogueDetail key={extra.symbol} instrument={extra} onClose={onClose} /> : null;
+}
+
 export function SignalDesk({ title = "Follow the money" }: { title?: string }) {
   const { instruments, status } = useDerivFlow(true);
   const search = useSearch({ strict: false });
@@ -110,12 +136,6 @@ export function SignalDesk({ title = "Follow the money" }: { title?: string }) {
   const read = useMemo(() => instruments.flatMap((item) => { const signal = readSignal(item.bars, item.last); return signal ? [{ item, signal, group: item.group }] : []; }), [instruments]);
   const flows = useMemo(() => groupFlows(read), [read]);
   const rows = useMemo(() => read.filter((r) => (group === "All" || r.group === group) && (side === "all" || (side === "buy" ? r.signal.score > 25 : r.signal.score < -25))).sort((a, b) => Math.abs(b.signal.score) - Math.abs(a.signal.score) || b.signal.buyers - a.signal.buyers), [read, group, side]);
-  const picked = instruments.find((i) => i.symbol === pick) ?? null;
-  const [pickerOpen, setPickerOpen] = useState(false);
-  // Catalogue instruments that the live Deriv stream does not already carry.
-  const extras = useMemo(() => { const live = new Set(instruments.flatMap((i) => [plain(i.name), plain(i.symbol).replace(/^(FRX|CRY)/, "")])); return INSTRUMENTS.filter((i) => !live.has(plain(i.symbol))); }, [instruments]);
-  const pickedExtra = picked ? null : INSTRUMENTS.find((i) => i.symbol === pick) ?? null;
-  const choose = (symbol: string) => { setPick(symbol); setPickerOpen(false); };
   const buyers = read.filter((r) => r.signal.score > 25).length;
   const sellers = read.filter((r) => r.signal.score < -25).length;
   const shown = showAll ? rows : rows.slice(0, 12);
@@ -133,13 +153,9 @@ export function SignalDesk({ title = "Follow the money" }: { title?: string }) {
     </button>)}</div>
     <div className="live-flow-controls">
       <div role="group" aria-label="Signal filter">{([["all", "All signals"], ["buy", "Buyers in control"], ["sell", "Sellers in control"]] as const).map(([v, label]) => <button key={v} aria-pressed={side === v} className={side === v ? "active" : ""} onClick={() => setSide(v)}>{label}</button>)}{group !== "All" && <button onClick={() => setGroup("All")}>{group} only <X size={11} /></button>}</div>
-      <Popover open={pickerOpen} onOpenChange={setPickerOpen}><PopoverTrigger asChild><button role="combobox" aria-expanded={pickerOpen} aria-label="Choose an instrument" className="sig-picker"><span>{picked?.name ?? pickedExtra?.symbol ?? "Choose an instrument"}</span><ChevronsUpDown size={12} /></button></PopoverTrigger><PopoverContent align="end" className="sig-picker-list"><Command filter={(value, search) => (plain(value).includes(plain(search)) ? 1 : 0)}><CommandInput placeholder={`Search ${instruments.length + extras.length} instruments…`} /><CommandList><CommandEmpty>No instrument found.</CommandEmpty>
-        {FLOW_GROUPS.map((g) => { const list = instruments.filter((i) => i.group === g).sort((a, b) => a.name.localeCompare(b.name)); return list.length ? <CommandGroup key={g} heading={`${g} · live from Deriv`}>{list.map((i) => <CommandItem key={i.symbol} value={`${i.name} ${i.symbol} ${g}`} onSelect={() => choose(i.symbol)}>{i.name}{i.open ? "" : " · closed"}</CommandItem>)}</CommandGroup> : null; })}
-        {CATEGORIES.map((c) => { const list = extras.filter((i) => i.category === c); return list.length ? <CommandGroup key={c} heading={`${c} · from your data providers`}>{list.map((i) => <CommandItem key={i.symbol} value={`${i.name} ${i.symbol} ${c} ${i.exchange}`} onSelect={() => choose(i.symbol)}>{i.symbol}<small>{[i.name === i.symbol ? "" : i.name, i.exchange === "GLOBAL" ? "" : i.exchange].filter(Boolean).join(" · ")}</small></CommandItem>)}</CommandGroup> : null; })}
-      </CommandList></Command></PopoverContent></Popover>
+      <InstrumentPicker instruments={instruments} pick={pick} onChoose={setPick} />
     </div>
-    {picked && <InstrumentDetail item={picked} onClose={() => setPick("")} />}
-    {pickedExtra && <CatalogueDetail key={pickedExtra.symbol} instrument={pickedExtra} onClose={() => setPick("")} />}
+    <PickedDetail pick={pick} instruments={instruments} onClose={() => setPick("")} />
     <div className="live-board live-board-scroll"><table><caption>Ranked setups</caption><thead><tr><th>#</th><th>Instrument</th><th>Signal</th><th>Score</th><th>Buyers / sellers</th><th>RSI</th><th>MACD</th><th>Stoch</th><th>2-hour move</th><th>Price</th></tr></thead><tbody>
       {shown.map(({ item, signal }, n) => <tr key={item.symbol} className={item.symbol === pick ? "selected" : ""}><td>{n + 1}</td><td><button className="sig-row-button" onClick={() => setPick(item.symbol)}><b>{item.name}</b><small>{item.group}{item.open ? "" : " · closed"}</small></button></td><td><span className={`sig-badge ${tone(signal)}`}>{signal.label}</span></td><td className={tone(signal)}>{signal.score > 0 ? "+" : ""}{signal.score}</td><td><Pressure buyers={signal.buyers} /></td><td>{signal.rsi.toFixed(0)}</td><td className={signal.macdHist >= 0 ? "up" : "down"}>{signal.macdHist >= 0 ? "▲" : "▼"}</td><td>{signal.stochastic.toFixed(0)}</td><td className={signal.movePct >= 0 ? "up" : "down"}>{fmtPct(signal.movePct)}</td><td>{fmtPrice(item.last)}</td></tr>)}
     </tbody></table>{!rows.length && <p className="live-flow-empty">{read.length ? "No instruments match this filter right now." : `${status} · reading signals…`}</p>}</div>

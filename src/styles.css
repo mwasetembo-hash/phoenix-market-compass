@@ -446,3 +446,14 @@ main { padding:29px 30px 0; max-width:1650px; margin:auto; }.eyebrow { font-size
 .sig-feed-note{margin:0;font-size:13px;line-height:1.5;color:var(--flow-text);max-width:70ch}
 .sig-feed-actions{display:flex;flex-wrap:wrap;gap:8px}.sig-feed-actions a,.sig-feed-actions button{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;font-size:11px;border-radius:6px;border:1px solid var(--flow-line);background:transparent;color:var(--flow-text);cursor:pointer;text-decoration:none}.sig-feed-actions a{border-color:var(--flow-up);color:var(--flow-up)}
 .provider-keys{display:block;margin-top:6px;overflow-wrap:anywhere}
+
+/* Live flow pictures: picker, market chips and inline instrument details */
+.flow-inline-detail{margin:0 0 14px}
+.flow-detail-dialog{padding:0;border:0;background:transparent;max-height:90vh;overflow:auto}.flow-detail-dialog .flow-inline-detail{margin:0}
+.flow-control-row .sig-picker{display:inline-flex;align-items:center;gap:6px;min-width:170px;max-width:100%;justify-content:space-between}
+.reference-controls .sig-picker{min-width:170px;max-width:100%;justify-content:space-between;color:var(--ref-text)}
+.reference-groups{margin:0 0 10px}.reference-groups>div{flex-wrap:wrap}.reference-groups button small{font-size:9px;opacity:.7}
+.ref-live-pill,.flow-live-badge{color:var(--ref-green,var(--positive,currentColor))}
+.ref-price{fill:var(--ref-muted);font-size:9px}
+.reference-desk g[role=button]{cursor:pointer}.reference-desk g[role=button]:focus-visible{outline:1px solid var(--ref-text);outline-offset:2px}
+.reference-bubbles button.market-bubble{background:transparent;color:inherit;cursor:pointer}

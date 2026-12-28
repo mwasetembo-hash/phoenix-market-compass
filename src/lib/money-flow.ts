@@ -1,4 +1,16 @@
+import type { Bar } from "./market";
+import { activityProfile, changePct } from "./deriv-flow";
+import { buyerShare, readSignal } from "./signals";
+
 export type FlowStock = {
+  /** Live instruments only: the feed symbol. `symbol` is then the display name. */
+  id?: string;
+  /** Live instruments only: share of each profile row that came from rising candles, 0 to 1. */
+  buyShare?: number[];
+  /** Live instruments only: share of price movement from rising candles, 0 to 100. */
+  buyers?: number;
+  /** Live instruments only: the latest price. */
+  last?: number;
   symbol: string;
   sector: string;
   change: number;
@@ -30,13 +42,60 @@ export function sectorFlows(stocks: FlowStock[]) {
   }).sort((a, b) => b.net - a.net);
 }
 
-export function changeHistogram(stocks: FlowStock[]) {
-  const bins = Array.from({ length: 20 }, (_, i) => ({ start: -5 + i * 0.5, count: 0 }));
+/** Twenty bins from -span% to +span%; moves beyond the span land in the outer bins. */
+export function changeHistogram(stocks: FlowStock[], span = 5) {
+  const width = span / 10;
+  const bins = Array.from({ length: 20 }, (_, i) => ({ start: -span + i * width, count: 0 }));
   for (const s of stocks) {
-    const bin = bins[Math.max(0, Math.min(19, Math.floor((s.change + 5) / 0.5)))];
+    const bin = bins[Math.max(0, Math.min(19, Math.floor((s.change + span) / width)))];
     if (bin) bin.count++;
   }
   return bins;
+}
+
+/** Chart half-height in percent that fits 95% of the path points, so a few wild movers do not flatten the rest. */
+export function flowSpan(stocks: FlowStock[]): number {
+  const moves = stocks.flatMap((s) => s.path.map(Math.abs)).sort((a, b) => a - b);
+  return Math.max(0.05, (moves[Math.floor(moves.length * 0.95)] ?? 0) * 1.2);
+}
+
+/** Green and red widths of one profile row, in the same units as `profile`. */
+export function profileBars(stock: FlowStock, row: number) {
+  const v = stock.profile[row] ?? 0;
+  const share = stock.buyShare?.[row] ?? 0.64;
+  return { buy: v * share, sell: v * (1 - share) };
+}
+
+export type LiveSource = { symbol: string; name: string; group: string; bars: Bar[]; last: number };
+
+/** Turns live instruments into the rows the flow pictures draw. Nothing here is invented: every number comes from the candles. */
+export function liveFlowStocks(list: LiveSource[]): FlowStock[] {
+  return list.filter((i) => i.bars.length > 1 && i.last > 0).map((i) => {
+    const change = changePct(i.bars, i.last);
+    const base = i.bars[0]?.o ?? 0;
+    const path = Array.from({ length: 26 }, (_, j) => {
+      if (j === 0) return 0;
+      if (j === 25) return change;
+      const bar = i.bars[Math.round((j / 25) * (i.bars.length - 1))];
+      return bar && base > 0 ? ((bar.c - base) / base) * 100 : 0;
+    });
+    const bins = activityProfile(i.bars, 14);
+    const peak = Math.max(1, ...bins.map((b) => b.up + b.down));
+    const signal = readSignal(i.bars, i.last);
+    const rising = change >= 0;
+    // Four checks that agree with the direction of the move: trend score, buyer share, MACD and 10-candle momentum.
+    const flowChecks = signal ? [signal.score > 0, signal.buyers > 50, signal.macdHist > 0, signal.momentumPct > 0].filter((v) => v === rising).length : 0;
+    return {
+      id: i.symbol, symbol: i.name, sector: i.group, change, path, last: i.last,
+      profile: bins.map((b) => Math.round(((b.up + b.down) / peak) * 100)),
+      buyShare: bins.map((b) => (b.up + b.down ? b.up / (b.up + b.down) : 0.5)),
+      buyers: signal?.buyers ?? buyerShare(i.bars),
+      // No traded volume on the stream: the size of the move, in hundredths of a percent, stands in as the weight.
+      turnoverCr: Math.round(Math.abs(change) * 100),
+      flowChecks,
+      blockQuality: signal ? Math.min(100, Math.abs(signal.score)) : 0,
+    };
+  });
 }
 
 const SEEDS: [string, string, number][] = [
