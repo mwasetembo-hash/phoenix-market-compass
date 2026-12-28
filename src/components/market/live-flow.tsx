@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pause, Play, X } from "lucide-react";
-import { analyze, type Bar } from "@/lib/market";
+import type { Bar } from "@/lib/market";
+import { InstrumentDetail } from "./signal-desk";
 import { activityProfile, changePct, FLOW_GROUPS, priceBin, rankFlow, useDerivFlow, type FlowInstrument } from "@/lib/deriv-flow";
 
 const BINS = 12;
@@ -174,7 +175,6 @@ export function LiveFlow({ feed, running: outerRunning, onToggle }: { feed?: Fee
   const ranked = useMemo(() => rankFlow(visible), [visible]);
   const counts = useMemo(() => Object.fromEntries(FLOW_GROUPS.map((g) => [g, instruments.filter((i) => i.group === g).length])), [instruments]);
   const picked = instruments.find((i) => i.symbol === selected) ?? null;
-  const study = picked && picked.bars.length > 30 ? analyze(picked.bars) : null;
 
   useEffect(() => {
     const el = canvas.current, host = wrap.current;
@@ -238,16 +238,8 @@ export function LiveFlow({ feed, running: outerRunning, onToggle }: { feed?: Fee
       {loading && <p className="live-flow-empty">Loading price history…</p>}
       {instruments.length > 0 && !loading && !visible.length && <p className="live-flow-empty">No instruments in this view right now.</p>}
     </div>
-    {picked && <div className="live-flow-detail" role="status">
-      <div><small>{picked.group} · {picked.symbol} · {picked.open ? "open" : "market closed"}</small><h3>{picked.name}</h3></div>
-      <div><small>Price</small><b>{fmtPrice(picked.last)}</b></div>
-      <div><small>2-hour move</small><b className={changePct(picked.bars, picked.last) >= 0 ? "up" : "down"}>{fmtPct(changePct(picked.bars, picked.last))}</b></div>
-      <div><small>RSI 14</small><b>{study ? study.rsi.toFixed(1) : "—"}</b></div>
-      <div><small>Trend</small><b className={study?.bias === "Bullish" ? "up" : study?.bias === "Bearish" ? "down" : ""}>{study?.bias ?? "—"}</b></div>
-      <div><small>Last tick</small><b>{clock(picked.epoch)}</b></div>
-      <button aria-label="Close instrument details" onClick={() => setSelected(null)}><X size={14} /></button>
-    </div>}
-    <p className="live-flow-note">Prices stream from Deriv. Tile bars show where price spent time over the last 2 hours (Deriv sends no traded volume). Analysis only, not a prediction. Tap a tile for details.{closed > 0 && ` ${closed} markets are closed right now and join the map when they open.`}</p>
+    {picked && <InstrumentDetail item={picked} onClose={() => setSelected(null)} />}
+    <p className="live-flow-note">Prices stream from Deriv. Tile bars show where price spent time over the last 2 hours (Deriv sends no traded volume). Analysis only, not a prediction. Tap a tile for its indicators and an AI summary.{closed > 0 && ` ${closed} markets are closed right now and join the map when they open.`}</p>
   </section>;
 }
 

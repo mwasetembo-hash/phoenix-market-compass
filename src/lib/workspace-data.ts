@@ -14,6 +14,7 @@ export const workspaceSearch = z.object({
   chart: z.string().default("candles").catch("candles"),
   category: z.string().default("all").catch("all"),
   layout: z.string().default("dark").catch("dark"),
+  pick: z.string().default("").catch(""),
 });
 
 export const providerQuery = queryOptions({ queryKey: ["providers"], queryFn: () => getProviderStatus(), staleTime: 30_000 });

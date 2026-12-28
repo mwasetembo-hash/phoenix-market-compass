@@ -32,3 +32,5 @@ use the editor.
 ## Project architecture
 - Keep the combined market research features in src/components/market and src/lib, with file-based TanStack routes; preserves compatible source capabilities without importing competing app entrypoints.
 - Public Deriv streaming is browser-side; keyed market providers are server functions through verified connector names, so credentials never enter client bundles.
+- All live views read Deriv through the one shared feed in src/lib/deriv-flow.ts (useDerivFlow); a second socket per view multiplies subscriptions and hits Deriv rate limits.
+- AI text comes from server functions using @lovable.dev/ai-gateway with numeric, validated inputs only; keeps the gateway key server-side and the endpoint from acting as an open proxy.

@@ -21,17 +21,17 @@ export function useDeriv(selected: string, interval: string, running: boolean) {
  useEffect(()=>{
   if(!running){setStatus('Updates paused');return;}
   setBars([]);
-  let disposed=false;let attempts=0;let retry:ReturnType<typeof setTimeout>|undefined;let heartbeat:ReturnType<typeof setInterval>|undefined;
-  const connect=()=>{if(disposed)return;setStatus('Connecting to Deriv');const ws=new WebSocket('wss://api.derivws.com/trading/v1/options/ws/public');socket.current=ws;
-   ws.onopen=()=>{attempts=0;setStatus('Deriv connected');ws.send(JSON.stringify({active_symbols:'brief'}));ws.send(JSON.stringify({ticks:wanted.current,subscribe:1}));ws.send(JSON.stringify({ticks_history:wanted.current,end:'latest',count:100,style:'candles',granularity:intervals[interval]??900}));heartbeat=setInterval(()=>{if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({ping:1}));},30000);};
-   ws.onmessage=e=>{let data;try{data=JSON.parse(String(e.data))}catch{return;}
+  let disposed=false;let attempts=0;let seen=Date.now();let retry:ReturnType<typeof setTimeout>|undefined;let heartbeat:ReturnType<typeof setInterval>|undefined;
+  const connect=()=>{if(disposed)return;seen=Date.now();setStatus('Connecting to Deriv');const ws=new WebSocket('wss://api.derivws.com/trading/v1/options/ws/public');socket.current=ws;
+   ws.onopen=()=>{seen=Date.now();setStatus('Deriv connected');ws.send(JSON.stringify({active_symbols:'brief'}));ws.send(JSON.stringify({ticks:wanted.current,subscribe:1}));ws.send(JSON.stringify({ticks_history:wanted.current,end:'latest',count:100,style:'candles',granularity:intervals[interval]??900}));if(heartbeat)clearInterval(heartbeat);heartbeat=setInterval(()=>{if(socket.current!==ws)return;if(Date.now()-seen>40000){ws.onclose=null;ws.close();if(heartbeat)clearInterval(heartbeat);setStatus('Reconnecting to Deriv');connect();return;}if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({ping:1}));},15000);};
+   ws.onmessage=e=>{seen=Date.now();attempts=0;let data;try{data=JSON.parse(String(e.data))}catch{return;}
     if(data.error){setStatus(`Deriv: ${String(data.error.message??'Instrument unavailable')}`);return;}
     if(data.active_symbols){const rows=normalizeSymbols(data.active_symbols);setSymbols(rows);}
     if(data.tick){const t=data.tick;const symbol=String(t.symbol??t.underlying_symbol??wanted.current);const price=Number(t.quote);const epoch=Number(t.epoch);if(!Number.isFinite(price)||!Number.isFinite(epoch))return;setTicks(prev=>({...prev,[symbol]:{price,epoch,previous:prev[symbol]?.price??price}}));if(symbol===wanted.current){setStatus('Deriv live');setBars(prev=>mergeTick(prev,price,epoch,intervals[interval]??900));}}
     if(Array.isArray(data.candles)){setBars(data.candles.map((c:{epoch:number;open:number;high:number;low:number;close:number})=>({t:new Date(c.epoch*1000).toISOString(),o:Number(c.open),h:Number(c.high),l:Number(c.low),c:Number(c.close),v:0})));}
    };
-   ws.onerror=()=>setStatus('Deriv connection interrupted');ws.onclose=()=>{if(heartbeat)clearInterval(heartbeat);if(!disposed){setStatus('Reconnecting to Deriv');retry=setTimeout(connect,Math.min(30000,1000*2**Math.min(attempts++,5)));}};
-  };connect();return()=>{disposed=true;if(retry)clearTimeout(retry);if(heartbeat)clearInterval(heartbeat);socket.current?.close();};
+   ws.onerror=()=>setStatus('Deriv connection interrupted');ws.onclose=()=>{if(socket.current!==ws)return;if(heartbeat)clearInterval(heartbeat);if(!disposed){setStatus('Reconnecting to Deriv');retry=setTimeout(connect,Math.min(30000,1000*2**Math.min(attempts++,5)));}};
+  };const wake=()=>{const ws=socket.current;if(disposed||document.visibilityState==='hidden'||(ws&&ws.readyState<=WebSocket.OPEN&&Date.now()-seen<=40000))return;if(retry)clearTimeout(retry);if(heartbeat)clearInterval(heartbeat);if(ws){ws.onclose=null;ws.close();}attempts=0;connect();};window.addEventListener('online',wake);document.addEventListener('visibilitychange',wake);connect();return()=>{disposed=true;window.removeEventListener('online',wake);document.removeEventListener('visibilitychange',wake);if(socket.current)socket.current.onclose=null;if(retry)clearTimeout(retry);if(heartbeat)clearInterval(heartbeat);socket.current?.close();};
  },[running,selected,interval]);
  return {symbols,ticks,bars,status};
 }
