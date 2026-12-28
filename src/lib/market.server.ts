@@ -2,27 +2,27 @@ import { analyze, type Bar, type Interval } from "./market";
 
 type CandleResult = { ok: true; bars: Bar[]; source: string } | { ok: false; error: string };
 
-function env(name: string): string {
+export function env(name: string): string {
   return process.env[name] ?? "";
 }
 
-async function getJson(url: string, headers?: Record<string, string>): Promise<unknown> {
+export async function getJson(url: string, headers?: Record<string, string>): Promise<unknown> {
   const response = await fetch(url, { headers: headers ?? {}, signal: AbortSignal.timeout(12_000) });
   const text = await response.text();
   if (!response.ok) throw new Error(`Provider returned ${response.status}`);
   return JSON.parse(text) as unknown;
 }
 
-const record = (v: unknown): Record<string, unknown> => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
-const num = (v: unknown): number => (typeof v === "number" ? v : typeof v === "string" ? Number(v) : NaN);
+export const record = (v: unknown): Record<string, unknown> => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
+export const num = (v: unknown): number => (typeof v === "number" ? v : typeof v === "string" ? Number(v) : NaN);
 
-async function connectedJson(connector: string, secret: string, path: string): Promise<unknown> {
+export async function connectedJson(connector: string, secret: string, path: string): Promise<unknown> {
   const key = env(secret);
   if (!key) throw new Error("Provider is not connected.");
   return getJson(`https://connector-gateway.lovable.dev/${connector}${path}`, { Authorization: `Bearer ${env("LOVABLE_API_KEY")}`, "X-Connection-Api-Key": key });
 }
 
-function candleRows(raw: unknown): Bar[] {
+export function candleRows(raw: unknown): Bar[] {
   return (Array.isArray(raw) ? raw : []).map(v => { const x=record(v); return { t:String(x["datetime"] ?? x["date"] ?? ""), o:num(x["open"]), h:num(x["high"]), l:num(x["low"]), c:num(x["close"]), v:num(x["volume"]) || 0 }; }).filter(b => [b.o,b.h,b.l,b.c].every(Number.isFinite)).sort((a,b) => a.t.localeCompare(b.t)).slice(-160);
 }
 
@@ -125,7 +125,7 @@ export async function fetchCandles(symbol: string, interval: Interval): Promise<
 
 export const PUBLIC_CRYPTO = ["BTC/USD", "ETH/USD", "SOL/USD", "XRP/USD", "ADA/USD", "DOGE/USD", "DOT/USD", "LINK/USD", "AVAX/USD", "LTC/USD", "BCH/USD"];
 
-async function krakenCandles(symbol: string, interval: Interval): Promise<CandleResult> {
+export async function krakenCandles(symbol: string, interval: Interval): Promise<CandleResult> {
   const minutes: Record<Interval, number> = { "1min": 1, "5min": 5, "15min": 15, "30min": 30, "1h": 60, "4h": 240, "1day": 1440, "1week": 10080 };
   const pair = symbol.replace("BTC", "XBT").replace("DOGE", "XDG").replace("/", "");
   try {

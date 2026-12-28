@@ -5,5 +5,7 @@
 - [x] Deriv connection recovers by itself after a drop or a silent connection; one shared connection per page.
 - [x] Live signals panel (where the money is going, buyers vs sellers, ranked setups, instrument picker) on home, Today's flow, Sector streams, Heatmap and Signal study.
 - [ ] AI summary on the instrument detail view is built but returns "no AI credits": waiting for the workspace owner to add AI credits, then confirm a real summary appears.
-- [ ] Other data providers (Financial Modeling Prep, Twelve Data, Alpha Vantage, Finnhub, currency APIs, Massive, EODHD): waiting for the owner to add fresh keys through the secure form; keys pasted in chat or published in the old GitHub README are not used.
+- [x] Follow the money picker lists every instrument (Deriv live plus the full catalogue of stocks, NSE names, indices, commodities, pairs) with search; catalogue instruments read candles on request from Kraken (no key), Twelve Data, Financial Modeling Prep or Alpha Vantage.
+- [ ] Provider keys: the secure key form was opened for Twelve Data, Financial Modeling Prep, Alpha Vantage, Finnhub, EODHD, Massive and the currency APIs. Waiting for the owner to save fresh keys, then check a stock, an NSE name and an index return signals. Keys pasted in chat or published in the old GitHub README are not used.
+- [ ] MCX contracts (GOLD, SILVER, COPPER, CRUDE OIL, NATURAL GAS in rupees), FINNIFTY and MIDCAP 100 have no supported provider.
 - [ ] NSE stock flow (as in the video) needs a licensed NSE intraday feed; the stock views still use sample data.

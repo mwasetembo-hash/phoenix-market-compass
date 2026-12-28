@@ -33,4 +33,5 @@ use the editor.
 - Keep the combined market research features in src/components/market and src/lib, with file-based TanStack routes; preserves compatible source capabilities without importing competing app entrypoints.
 - Public Deriv streaming is browser-side; keyed market providers are server functions through verified connector names, so credentials never enter client bundles.
 - All live views read Deriv through the one shared feed in src/lib/deriv-flow.ts (useDerivFlow); a second socket per view multiplies subscriptions and hits Deriv rate limits.
+- Catalogue instruments outside Deriv load candles on request through src/lib/provider-symbols.ts (provider order and per-provider symbol) and a server function that accepts only catalogue symbols; keeps provider quotas for instruments the user opens and stops the endpoint acting as an open proxy.
 - AI text comes from server functions using @lovable.dev/ai-gateway with numeric, validated inputs only; keeps the gateway key server-side and the endpoint from acting as an open proxy.
