@@ -77,7 +77,7 @@ export function ReferenceDesk({ layout, mode, onChange }: { layout: string; mode
   };
 
   return <div className={`reference-desk ${layout === "light" ? "reference-light" : ""} ${motion ? "ref-motion" : ""}`}>
-    <div className="reference-title"><div><span className="eyebrow">PHOENIX / PULSE · FLOW TERMINAL</span><h2>Follow the money<span>.</span></h2><p>Price paths, market direction and instrument profiles in one view.</p></div><span className={`pill ${live ? "ref-live-pill" : ""}`}>{live ? `${status.toUpperCase()} · ${all.length} INSTRUMENTS` : `${status.toUpperCase()} · SAMPLE UNTIL PRICES ARRIVE`}</span></div>
+    <div className="reference-title"><div><span className="eyebrow">PHOENIX / PULSE · FLOW TERMINAL</span><h2>Follow the money<span>.</span></h2><p>Price paths, market direction and instrument profiles in one view.</p></div><span className={`pill ${live ? "ref-live-pill" : ""}`}>{live ? `${status.toUpperCase()} · ${all.length} INSTRUMENTS` : "SAMPLE UNTIL LIVE PRICES ARRIVE"}</span></div>
     <div className="reference-controls">
       <div>{([["dark", "Intraday flow"], ["light", "Sector streams"], ["bubbles", "Bubble map"]] as const).map(([v, label]) => <button key={v} className={layout === v ? "active" : ""} aria-pressed={layout === v} onClick={() => onChange({ layout: v })}>{label}</button>)}</div>
       <InstrumentPicker instruments={instruments} pick={pick} onChoose={setPick} label="Choose an instrument for the flow map" />

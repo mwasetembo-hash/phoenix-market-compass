@@ -9,4 +9,5 @@
 - [x] Provider keys saved through the secure form and checked: US stocks, forex, gold (Twelve Data, 15-minute), NSE stocks (Alpha Vantage, daily), US30 (Financial Modeling Prep, daily), six currency providers and four quote providers answer.
 - [ ] NIFTY 50, BANK NIFTY, SENSEX, GER40 and the commodities (oil, wheat, coffee) return no history on the current Financial Modeling Prep plan: needs a higher plan or another provider's key.
 - [ ] MCX contracts (GOLD, SILVER, COPPER, CRUDE OIL, NATURAL GAS in rupees), FINNIFTY and MIDCAP 100 have no supported provider.
-- [ ] NSE stock flow (as in the video) needs a licensed NSE intraday feed; the stock views still use sample data.
+- [x] Money flow, Today's flow, Intraday flow, Sector streams and Bubble map draw live Deriv prices for every Deriv instrument (sample only until the first prices arrive), with a market filter and an instrument picker on each.
+- [ ] NSE stocks and other exchange-listed names are not on the live stream: they appear in the pickers and read signals from the data providers, but are not drawn in the live pictures (needs a licensed NSE intraday feed).
