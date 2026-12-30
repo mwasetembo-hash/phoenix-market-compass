@@ -11,3 +11,6 @@
 - [ ] MCX contracts (GOLD, SILVER, COPPER, CRUDE OIL, NATURAL GAS in rupees), FINNIFTY and MIDCAP 100 have no supported provider.
 - [x] Money flow, Today's flow, Intraday flow, Sector streams and Bubble map draw live Deriv prices for every Deriv instrument (sample only until the first prices arrive), with a market filter and an instrument picker on each.
 - [ ] NSE stocks and other exchange-listed names are not on the live stream: they appear in the pickers and read signals from the data providers, but are not drawn in the live pictures (needs a licensed NSE intraday feed).
+- [ ] Date and time of each signal change on every view, a signal change log, and alerts (on-screen and browser notifications) when an instrument changes direction.
+- [ ] One combined decision per instrument from several strategies (trend, momentum, mean reversion, breakout, candle patterns, structure, liquidity sweeps).
+- [ ] Big-institution positioning (banks/dealers, asset managers, funds, small traders) from the public weekly CFTC report, for the currencies it covers.
